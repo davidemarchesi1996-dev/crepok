@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Crep a Coer</title>
+    <link rel="stylesheet" href="https://pyscript.net/latest/pyscript.css" />
+    <script defer src="https://pyscript.net/latest/pyscript.js"></script>
+    <style>
+        body { background:black; color:white; text-align:center; }
+        canvas { border:2px solid yellow; background:black; display:block; margin:0 auto; }
+    </style>
+</head>
+<body>
+<h1 style="color:yellow">CREP A COER</h1>
+
+<canvas id="gameCanvas" width="532" height="420"></canvas>
+
+<py-script>
+import js, math, random, time
+
+canvas = js.document.getElementById("gameCanvas")
+ctx = canvas.getContext("2d")
+
+TILE = 28
+ROWS = 15
+COLS = 19
+
+# ========== Labirinto ==========
+MAZE = [
+    [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+    [1,2,2,2,2,2,2,2,2,1,2,2,2,2,2,2,2,2,1],
+    [1,2,1,1,2,1,1,1,2,1,2,1,1,1,2,1,1,2,1],
+    [1,2,2,2,2,1,2,2,2,2,2,2,2,1,2,2,2,2,1],
+    [1,1,1,1,2,1,1,1,1,1,1,1,1,1,2,1,1,1,1],
+    [1,2,2,1,2,1,2,2,2,1,2,2,2,1,2,1,2,2,1],
+    [1,1,1,1,2,1,2,1,2,1,2,1,2,1,2,1,1,1,1],
+    [1,2,2,2,2,2,2,2,2,1,2,2,2,2,2,2,2,2,1],
+    [1,2,1,1,1,1,1,2,1,1,1,2,1,1,1,1,1,2,1],
+    [1,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,1],
+    [1,1,1,1,2,1,1,1,1,1,1,1,1,1,2,1,1,1,1],
+    [1,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,1],
+    [1,2,1,1,1,1,1,1,2,1,2,1,1,1,1,1,1,2,1],
+    [1,2,2,2,2,2,2,2,2,1,2,2,2,2,2,2,2,2,1],
+    [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+]
+
+# ========== Player ==========
+player = {"x":9*TILE+14,"y":11*TILE+14,"size":12,"dir":(0,0)}
+
+# ========== Puntini ==========
+dots = [{"x":x*TILE+14,"y":y*TILE+14} for y in range(ROWS) for x in range(COLS) if MAZE[y][x]==2]
+
+# ========== Loghi ==========
+logos = [{"x":3*TILE+14,"y":1*TILE+14},
+         {"x":9*TILE+14,"y":3*TILE+14},
+         {"x":15*TILE+14,"y":7*TILE+14},
+         {"x":9*TILE+14,"y":11*TILE+14}]
+
+powerup = False
+powerup_end = 0
+text_end = 0
+active_logos = set()
+score = 0
+
+# ========== Fantasmi ==========
+ghosts = []
+for gx, gy, color in [(5,5,"red"),(13,5,"pink"),(5,9,"cyan"),(13,9,"orange")]:
+    ghosts.append({"x":gx*TILE,"y":gy*TILE,"dx":random.choice([-2,2,0]),"dy":random.choice([-2,2,0]),"color":color})
+
+# ========== Movimento ==========
+def move_player():
+    if js.window.key_down.get("ArrowLeft"): player["x"] -= 4
+    if js.window.key_down.get("ArrowRight"): player["x"] += 4
+    if js.window.key_down.get("ArrowUp"): player["y"] -= 4
+    if js.window.key_down.get("ArrowDown"): player["y"] += 4
+    # Collisioni muri
+    grid_x, grid_y = int(player["x"]//TILE), int(player["y"]//TILE)
+    if MAZE[grid_y][grid_x]==1:
+        player["x"] -= player["dir"][0]*4
+        player["y"] -= player["dir"][1]*4
+
+# ========== Fantasmi ==========
+def move_ghosts():
+    for g in ghosts:
+        # Cambia direzione a ogni cella
+        if g["x"]%TILE==0 and g["y"]%TILE==0:
+            dirs=[]
+            for dx,dy in [(-2,0),(2,0),(0,-2),(0,2)]:
+                nx=g["x"]+dx; ny=g["y"]+dy
+                gx=int(nx//TILE); gy=int(ny//TILE)
+                if 0<=gx<COLS and 0<=gy<ROWS and MAZE[gy][gx]!=1:
+                    dirs.append((dx,dy))
+            if dirs:
+                # Flee se powerup
+                if powerup: g["dx"],g["dy"]=random.choice([(-2,0),(2,0),(0,-2),(0,2)])
+                else: g["dx"],g["dy"]=min(dirs,key=lambda d:(player["x"]-(g["x"]+d[0]))**2+(player["y"]-(g["y"]+d[1]))**2)
+        g["x"]+=g["dx"]
+        g["y"]+=g["dy"]
+
+# ========== Draw ==========
+def draw():
+    ctx.fillStyle="black"
+    ctx.fillRect(0,0,canvas.width,canvas.height)
+
+    # Puntini
+    ctx.fillStyle="white"
+    for dot in dots:
+        ctx.beginPath()
+        ctx.arc(dot["x"],dot["y"],4,0,2*math.pi)
+        ctx.fill()
+
+    # Loghi
+    for logo in logos:
+        ctx.drawImage(js.document.getE
